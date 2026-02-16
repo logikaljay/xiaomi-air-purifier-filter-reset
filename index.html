@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Xiaomi Air Purifier Filter Reset</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, sans-serif;
+      max-width: 600px;
+      margin: 0 auto;
+      padding: 2rem;
+      background: #f5f5f5;
+      min-height: 100vh;
+    }
+    h1 {
+      color: #333;
+      margin-bottom: 0.5rem;
+    }
+    .subtitle {
+      color: #666;
+      margin-bottom: 2rem;
+    }
+    .input-group {
+      margin-bottom: 1.5rem;
+    }
+    label {
+      display: block;
+      margin-bottom: 0.5rem;
+      font-weight: 500;
+      color: #333;
+    }
+    input[type="text"] {
+      width: 100%;
+      padding: 0.75rem;
+      font-size: 1.1rem;
+      font-family: monospace;
+      border: 2px solid #ddd;
+      border-radius: 6px;
+      transition: border-color 0.2s;
+    }
+    input[type="text"]:focus {
+      outline: none;
+      border-color: #007aff;
+    }
+    .result {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-top: 1.5rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+      display: none;
+    }
+    .result.visible {
+      display: block;
+    }
+    .result-label {
+      font-size: 0.875rem;
+      color: #666;
+      margin-bottom: 0.25rem;
+    }
+    .result-value {
+      font-family: monospace;
+      font-size: 1.25rem;
+      color: #333;
+      word-break: break-all;
+      margin-bottom: 1rem;
+    }
+    .reset-code {
+      background: #e8f5e9;
+      padding: 1rem;
+      border-radius: 6px;
+      margin-bottom: 1rem;
+    }
+    .reset-code .result-value {
+      font-size: 1.4rem;
+      font-weight: 600;
+      color: #2e7d32;
+      margin-bottom: 0;
+    }
+    button {
+      background: #007aff;
+      color: white;
+      border: none;
+      padding: 0.75rem 1.5rem;
+      font-size: 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: background 0.2s;
+    }
+    button:hover {
+      background: #0056b3;
+    }
+    button:active {
+      transform: scale(0.98);
+    }
+    .copied {
+      background: #4caf50 !important;
+    }
+    .error {
+      color: #d32f2f;
+      margin-top: 0.5rem;
+      font-size: 0.875rem;
+    }
+    .instructions {
+      background: white;
+      border-radius: 8px;
+      padding: 1.5rem;
+      margin-top: 2rem;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .instructions h2 {
+      margin-top: 0;
+      font-size: 1.1rem;
+    }
+    .instructions ol {
+      margin: 0;
+      padding-left: 1.25rem;
+    }
+    .instructions li {
+      margin-bottom: 0.5rem;
+      color: #555;
+    }
+  </style>
+</head>
+<body>
+  <h1>Xiaomi Air Purifier Filter Reset</h1>
+  <p class="subtitle">Generate reset codes to restore filter life to 100%</p>
+
+  <div class="input-group">
+    <label for="serial">RFID Serial Number</label>
+    <input
+      type="text"
+      id="serial"
+      placeholder="04:03:D0:CA:6A:66:81 or 0403D0CA6A6681"
+      autocomplete="off"
+      spellcheck="false"
+    >
+    <p class="error" id="error"></p>
+  </div>
+
+  <div class="result" id="result">
+    <div class="result-label">Password</div>
+    <div class="result-value" id="password"></div>
+
+    <div class="reset-code">
+      <div class="result-label">Reset Code</div>
+      <div class="result-value" id="resetCode"></div>
+    </div>
+
+    <button id="copyBtn" onclick="copyToClipboard()">Copy Reset Code</button>
+  </div>
+
+  <div class="instructions">
+    <h2>How to use</h2>
+    <ol>
+      <li>Use the <strong>NFC Tools</strong> app to scan your filter's RFID tag</li>
+      <li>Copy the <strong>Serial Number</strong> from the scan results</li>
+      <li>Paste it above to generate your reset code</li>
+      <li>In NFC Tools, go to <strong>Other → Advanced NFC Commands</strong></li>
+      <li>Paste the reset code and send it to the tag</li>
+    </ol>
+  </div>
+
+  <script>
+    const serialInput = document.getElementById('serial');
+    const resultDiv = document.getElementById('result');
+    const passwordDiv = document.getElementById('password');
+    const resetCodeDiv = document.getElementById('resetCode');
+    const errorDiv = document.getElementById('error');
+    const copyBtn = document.getElementById('copyBtn');
+
+    async function getpwd(uid) {
+      // Remove colons and spaces, convert to uppercase
+      uid = uid.replace(/[:\s]/g, '').toUpperCase();
+
+      // Validate hex string (should be 14 characters / 7 bytes)
+      if (!/^[0-9A-F]{14}$/.test(uid)) {
+        throw new Error('Serial number must be 7 bytes (14 hex characters)');
+      }
+
+      // Convert hex string to Uint8Array
+      const uidBytes = new Uint8Array(uid.match(/.{2}/g).map(byte => parseInt(byte, 16)));
+
+      // Create SHA1 hash using Web Crypto API
+      const hashBuffer = await crypto.subtle.digest('SHA-1', uidBytes);
+      const hashArray = new Uint8Array(hashBuffer);
+
+      // Build password string using the same algorithm
+      let pwd = '';
+      pwd += hashArray[hashArray[0] % 20].toString(16).toUpperCase().padStart(2, '0');
+      pwd += hashArray[(hashArray[0] + 5) % 20].toString(16).toUpperCase().padStart(2, '0');
+      pwd += hashArray[(hashArray[0] + 13) % 20].toString(16).toUpperCase().padStart(2, '0');
+      pwd += hashArray[(hashArray[0] + 17) % 20].toString(16).toUpperCase().padStart(2, '0');
+
+      return pwd;
+    }
+
+    async function generateCode() {
+      const serial = serialInput.value.trim();
+
+      if (!serial) {
+        resultDiv.classList.remove('visible');
+        errorDiv.textContent = '';
+        return;
+      }
+
+      try {
+        const password = await getpwd(serial);
+        const resetCode = `1B${password},3008,A20800000000`;
+
+        passwordDiv.textContent = password;
+        resetCodeDiv.textContent = resetCode;
+        resultDiv.classList.add('visible');
+        errorDiv.textContent = '';
+        copyBtn.textContent = 'Copy Reset Code';
+        copyBtn.classList.remove('copied');
+      } catch (e) {
+        resultDiv.classList.remove('visible');
+        errorDiv.textContent = e.message;
+      }
+    }
+
+    async function copyToClipboard() {
+      const resetCode = resetCodeDiv.textContent;
+      try {
+        await navigator.clipboard.writeText(resetCode);
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('copied');
+        setTimeout(() => {
+          copyBtn.textContent = 'Copy Reset Code';
+          copyBtn.classList.remove('copied');
+        }, 2000);
+      } catch (e) {
+        // Fallback for older browsers
+        const textArea = document.createElement('textarea');
+        textArea.value = resetCode;
+        document.body.appendChild(textArea);
+        textArea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textArea);
+        copyBtn.textContent = 'Copied!';
+        copyBtn.classList.add('copied');
+      }
+    }
+
+    // Generate on input
+    serialInput.addEventListener('input', generateCode);
+
+    // Also handle paste
+    serialInput.addEventListener('paste', () => {
+      setTimeout(generateCode, 0);
+    });
+  </script>
+</body>
+</html>
